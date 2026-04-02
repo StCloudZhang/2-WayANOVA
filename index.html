@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Two-Way ANOVA: Professional Tool with Concept Popups</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: system-ui, 'Segoe UI', 'Roboto', 'Helvetica Neue', sans-serif;
+        }
+        body {
+            background: linear-gradient(135deg, #f0f7ff 0%, #e9eef5 100%);
+            margin: 0;
+            padding: 24px 20px;
+        }
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            background: rgba(255,255,255,0.96);
+            border-radius: 2rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.12);
+            overflow: hidden;
+        }
+        .header {
+            background: #1a2f3f;
+            color: white;
+            padding: 1.5rem 2rem;
+            border-bottom: 5px solid #3b82f6;
+        }
+        h1 {
+            margin: 0;
+            font-size: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sub {
+            margin-top: 8px;
+            opacity: 0.85;
+            font-size: 0.95rem;
+        }
+        .toolbar {
+            padding: 1rem 2rem;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .design-buttons {
+            display: flex;
+            gap: 12px;
+        }
+        .design-btn {
+            background: #e2e8f0;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            color: #1e293b;
+        }
+        .design-btn.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 4px 8px rgba(37,99,235,0.3);
+        }
+        .help-icon {
+            background: #334155;
+            color: white;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 8px;
+            font-size: 0.8rem;
+            transition: 0.1s;
+        }
+        .help-icon:hover {
+            background: #3b82f6;
+            transform: scale(1.05);
+        }
+        .two-col {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 24px;
+            padding: 24px;
+        }
+        .data-panel {
+            flex: 1.2;
+            min-width: 300px;
+        }
+        .results-panel {
+            flex: 1.8;
+            min-width: 360px;
+        }
+        .card {
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 1px solid #eef2f6;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        .card-title {
+            font-weight: 700;
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border-left: 4px solid #3b82f6;
+            padding-left: 12px;
+        }
+        textarea {
+            width: 100%;
+            font-family: 'SF Mono', 'Courier New', monospace;
+            font-size: 0.8rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 1rem;
+            padding: 12px;
+            background: #fefce8;
+        }
+        button {
+            background: #2563eb;
+            border: none;
+            color: white;
+            padding: 8px 18px;
+            border-radius: 2rem;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        button.run {
+            background: #059669;
+            font-weight: bold;
+        }
+        .example-group {
+            margin: 12px 0;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .example-btn {
+            background: #f1f5f9;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+        }
+        .anova-table {
+            overflow-x: auto;
+        }
+        .anova-table table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+        .anova-table th, .anova-table td {
+            border: 1px solid #e2e8f0;
+            padding: 10px 8px;
+            text-align: center;
+        }
+        .anova-table th {
+            background: #f1f5f9;
+            font-weight: 700;
+        }
+        .anova-table tr:hover {
+            background: #f8fafc;
+        }
+        .sig-row {
+            background: #dcfce7;
+        }
+        .cond-interval {
+            background: #fef9e3;
+            border-radius: 1rem;
+            padding: 12px;
+            max-height: 320px;
+            overflow-y: auto;
+            font-size: 0.85rem;
+        }
+        .popup-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .popup-overlay.active {
+            visibility: visible;
+            opacity: 1;
+        }
+        .popup-content {
+            background: white;
+            max-width: 500px;
+            width: 90%;
+            border-radius: 2rem;
+            padding: 1.8rem;
+            box-shadow: 0 25px 40px rgba(0,0,0,0.3);
+            border-top: 8px solid #3b82f6;
+        }
+        .popup-content h3 {
+            margin-top: 0;
+            color: #0f172a;
+        }
+        .close-popup {
+            background: #3b82f6;
+            margin-top: 1rem;
+            width: 100%;
+        }
+        .footer-note {
+            background: #eef2ff;
+            padding: 12px 24px;
+            font-size: 0.75rem;
+            text-align: center;
+            border-top: 1px solid #cbd5e1;
+        }
+        .interpret-box {
+            background: #f0f9ff;
+            border-radius: 16px;
+            padding: 12px;
+            margin-top: 12px;
+            font-size: 0.85rem;
+            border-left: 4px solid #3b82f6;
+        }
+        @media (max-width: 700px) {
+            .two-col { padding: 16px; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>📊 Two‑Way ANOVA Studio <span style="font-size: 0.9rem;">RCBD + Factorial Design</span></h1>
+        <div class="sub">🔬 Understand main effects, interaction, block designs & conditional confidence intervals — click <span style="background:#334155; border-radius:20px; padding:2px 10px;">ⓘ</span> for explanations</div>
+    </div>
+    <div class="toolbar">
+        <div class="design-buttons">
+            <button id="btnFactorial" class="design-btn active">🔬 Factorial (A×B)</button>
+            <button id="btnRCBD" class="design-btn">🌾 RCBD (Blocks)</button>
+        </div>
+        <div style="font-size:0.8rem;">✨ Click any <span class="help-icon" style="background:#2563eb; width:22px; height:22px; font-size:0.7rem;">?</span> icon to learn key concepts</div>
+    </div>
+
+    <div class="two-col">
+        <div class="data-panel">
+            <div class="card">
+                <div class="card-title">
+                    📝 Data Editor
+                    <div class="help-icon" data-concept="dataformat">?</div>
+                </div>
+                <textarea id="dataInput" rows="7" placeholder="A,B,Response&#10;A1,B1,23&#10;A1,B2,28&#10;A2,B1,19&#10;A2,B2,31"></textarea>
+                <div class="example-group">
+                    <button id="loadFactEx" class="example-btn">📘 Factorial example</button>
+                    <button id="loadRCBDEx" class="example-btn">🌾 RCBD example</button>
+                    <button id="loadInteractEx" class="example-btn">⚡ Strong interaction</button>
+                    <button id="clearBtn" class="example-btn">🗑 Clear</button>
+                </div>
+                <div class="upload-area" style="display:flex; gap:12px; margin:10px 0;">
+                    <label for="csvFile" style="background:#e2e8f0; padding:6px 14px; border-radius:30px; cursor:pointer;">📂 Upload CSV</label>
+                    <input type="file" id="csvFile" accept=".csv" style="display:none;">
+                </div>
+                <button id="runAnalysis" class="run" style="width:100%; margin-top:8px;">▶ RUN ANOVA</button>
+            </div>
+            <div class="card">
+                <div class="card-title">📋 Data Preview</div>
+                <div id="dataPreview" style="max-height:200px; overflow:auto;">—</div>
+            </div>
+        </div>
+
+        <div class="results-panel">
+            <div class="card">
+                <div class="card-title">
+                    📈 ANOVA Table
+                    <div class="help-icon" data-concept="anovatable">?</div>
+                </div>
+                <div id="anovaResult" class="anova-table">Ready — click Run</div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    📉 Interaction & Conditional CIs
+                    <div class="help-icon" data-concept="interaction">?</div>
+                    <div class="help-icon" data-concept="condCI">?</div>
+                </div>
+                <div id="interactionPlotContainer" style="min-height: 260px;"></div>
+                <div id="condIntervalOutput" class="cond-interval"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">
+                    📊 Marginal Means + Interpretation
+                    <div class="help-icon" data-concept="marginal">?</div>
+                    <div class="help-icon" data-concept="interpret">?</div>
+                </div>
+                <div id="meansOutput"></div>
+                <div id="interpretGuide" class="interpret-box"></div>
+            </div>
+        </div>
+    </div>
+    <div class="footer-note">
+        💡 When interaction is significant (p<0.05), main effects cannot be interpreted directly → see "Conditional CIs" for simple effects.
+    </div>
+</div>
+
+<div id="conceptPopup" class="popup-overlay">
+    <div class="popup-content">
+        <h3 id="popupTitle">📘 Concept</h3>
+        <p id="popupText">Explanation will appear here.</p>
+        <button class="close-popup" id="closePopupBtn">Got it!</button>
+    </div>
+</div>
+
+<script>
+    // ==================== CONCEPT DICTIONARY ====================
+    const conceptDict = {
+        dataformat: {
+            title: "📄 Data Format",
+            text: "CSV file must contain three columns: A (factor 1), B (factor 2), Response (numeric). For RCBD, column B represents blocks. Example row: 'A1,Block2,15.3'. First row must be headers."
+        },
+        anovatable: {
+            title: "📊 ANOVA Table Explained",
+            text: "Shows Sum of Squares (SS), degrees of freedom (DF), Mean Square (MS), F-ratio, and p-value. For factorial: rows A, B, A:B interaction. Small p-value (<0.05) indicates significant effect. For RCBD: no interaction term."
+        },
+        interaction: {
+            title: "🤝 Interaction Effect",
+            text: "Interaction occurs when the effect of factor A depends on the level of factor B. In the plot, non-parallel lines suggest interaction. If p-value for A:B < 0.05 → significant interaction → main effects are misleading."
+        },
+        condCI: {
+            title: "🔍 Conditional Confidence Intervals",
+            text: "When interaction is significant, we compute 'simple effects': compare levels of A at each fixed B. The intervals shown are approximate Tukey-style comparisons. If CI doesn't include zero, that simple contrast is significant."
+        },
+        marginal: {
+            title: "📌 Marginal Means",
+            text: "Average response for each level of a factor, ignoring the other factor. Grand mean is overall average. Marginal means help describe main effects ONLY if interaction is absent."
+        },
+        interpret: {
+            title: "📖 How to interpret?",
+            text: "✅ No interaction: interpret main effects (p-values for A and B). ⚠️ Interaction present: focus on conditional comparisons below the plot. Do NOT claim 'A has an effect overall' if interaction exists."
+        }
+    };
+
+    // Popup logic
+    const popupOverlay = document.getElementById('conceptPopup');
+    const popupTitle = document.getElementById('popupTitle');
+    const popupText = document.getElementById('popupText');
+    function showConcept(conceptId) {
+        const info = conceptDict[conceptId];
+        if(info) {
+            popupTitle.innerText = info.title;
+            popupText.innerText = info.text;
+        } else {
+            popupTitle.innerText = "Concept";
+            popupText.innerText = "Explanation not available.";
+        }
+        popupOverlay.classList.add('active');
+    }
+    document.querySelectorAll('.help-icon').forEach(icon => {
+        icon.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const concept = icon.getAttribute('data-concept');
+            if(concept) showConcept(concept);
+        });
+    });
+    document.getElementById('closePopupBtn').addEventListener('click', () => {
+        popupOverlay.classList.remove('active');
+    });
+    popupOverlay.addEventListener('click', (e) => {
+        if(e.target === popupOverlay) popupOverlay.classList.remove('active');
+    });
+
+    // ==================== STATISTICAL FUNCTIONS ====================
+    let currentDesign = "factorial";
+    let interactionChart = null;
+
+    function fmt(val, decimals=3) { 
+        if(val === undefined || val === null || isNaN(val) || val === '') return '-'; 
+        return val.toFixed(decimals); 
+    }
+
+    // Accurate F-distribution CDF
+    function fCDF(F, df1, df2) {
+        if(F <= 0) return 0;
+        if(!isFinite(F)) return 1;
+        
+        function betainc(x, a, b) {
+            if(x === 0) return 0;
+            if(x === 1) return 1;
+            
+            function logGamma(z) {
+                const p = [0.99999999999980993, 676.5203681218851, -1259.1392167224028, 
+                           771.32342877765313, -176.61502916214059, 12.507343278686905, 
+                           -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+                if(z < 0.5) return Math.log(Math.PI) - Math.log(Math.sin(Math.PI * z)) - logGamma(1 - z);
+                z -= 1;
+                let xv = 0.99999999999980993;
+                for(let i = 1; i < p.length; i++) xv += p[i] / (z + i);
+                let t = z + p.length - 0.5;
+                return Math.log(2 * Math.PI) / 2 + (z + 0.5) * Math.log(t) - t + Math.log(xv);
+            }
+            
+            function cfBeta(x, a, b) {
+                let maxIter = 200, eps = 1e-12;
+                let am = a + 1, bm = b;
+                let az = 1, bz = 1 - (a + b) * x / am;
+                let bprev = 0;
+                for(let m = 1; m <= maxIter; m++) {
+                    let m2 = 2 * m;
+                    let d = m * (b - m) * x / ((am + m2 - 2) * (a + m2));
+                    let dz = -(a + m) * (a + b + m) * x / ((am + m2 - 1) * (am + m2));
+                    az = bz + d * az;
+                    bz = 1 + dz * bz;
+                    let tmp = 1 / az;
+                    let cf = bz * tmp;
+                    if(Math.abs(cf - bprev) < eps * Math.abs(cf)) return cf;
+                    bprev = cf;
+                }
+                return bprev;
+            }
+            
+            let bt = Math.exp(logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x));
+            if(x < (a + 1) / (a + b + 2)) {
+                return bt * cfBeta(x, a, b) / a;
+            } else {
+                return 1 - betainc(1 - x, b, a);
+            }
+        }
+        
+        let xVal = (df1 * F) / (df1 * F + df2);
+        let pVal = 1 - betainc(xVal, df1 / 2, df2 / 2);
+        return Math.min(Math.max(pVal, 0), 1);
+    }
+
+    function parseCSV(text) {
+        const lines = text.trim().split(/\r?\n/);
+        if(lines.length < 2) throw new Error("Need header + data rows");
+        const headers = lines[0].split(',').map(s => s.trim().toLowerCase());
+        const aIdx = headers.indexOf('a');
+        const bIdx = headers.indexOf('b');
+        const rIdx = headers.indexOf('response');
+        if(aIdx === -1 || bIdx === -1 || rIdx === -1) {
+            throw new Error("CSV must have columns: A, B, Response");
+        }
+        let records = [];
+        for(let i = 1; i < lines.length; i++) {
+            let parts = lines[i].split(',').map(s => s.trim());
+            if(parts.length < 3) continue;
+            let aVal = parts[aIdx], bVal = parts[bIdx], resp = parseFloat(parts[rIdx]);
+            if(!isNaN(resp) && aVal && bVal) {
+                records.push({A: aVal, B: bVal, response: resp});
+            }
+        }
+        if(records.length === 0) throw new Error("No valid numeric data found");
+        return records;
+    }
+
+    function computeANOVA(records, design) {
+        let A = records.map(r => r.A);
+        let B = records.map(r => r.B);
+        let y = records.map(r => r.response);
+        let uniqueA = [...new Set(A)];
+        let uniqueB = [...new Set(B)];
+        let n = records.length;
+        let grandMean = y.reduce((s, v) => s + v, 0) / n;
+        let SS_total = y.reduce((s, val) => s + (val - grandMean) ** 2, 0);
+        
+        // Cell statistics
+        let cellMap = new Map();
+        for(let i = 0; i < n; i++) {
+            let key = `${A[i]}|${B[i]}`;
+            if(!cellMap.has(key)) cellMap.set(key, {sum: 0, count: 0});
+            let c = cellMap.get(key);
+            c.sum += y[i];
+            c.count++;
+        }
+        
+        // Marginal means
+        let aMeans = new Map(), bMeans = new Map();
+        for(let a of uniqueA) {
+            let vals = records.filter(r => r.A === a).map(r => r.response);
+            aMeans.set(a, vals.reduce((s, v) => s + v, 0) / vals.length);
+        }
+        for(let b of uniqueB) {
+            let vals = records.filter(r => r.B === b).map(r => r.response);
+            bMeans.set(b, vals.reduce((s, v) => s + v, 0) / vals.length);
+        }
+        
+        if(design === "factorial") {
+            let SS_A = 0, SS_B = 0, SS_AB = 0;
+            for(let a of uniqueA) {
+                let n_a = records.filter(r => r.A === a).length;
+                SS_A += n_a * (aMeans.get(a) - grandMean) ** 2;
+            }
+            for(let b of uniqueB) {
+                let n_b = records.filter(r => r.B === b).length;
+                SS_B += n_b * (bMeans.get(b) - grandMean) ** 2;
+            }
+            for(let a of uniqueA) {
+                for(let b of uniqueB) {
+                    let key = `${a}|${b}`;
+                    let cell = cellMap.get(key);
+                    if(cell) {
+                        let cellMean = cell.sum / cell.count;
+                        let pred = aMeans.get(a) + bMeans.get(b) - grandMean;
+                        SS_AB += cell.count * (cellMean - pred) ** 2;
+                    }
+                }
+            }
+            let dfA = uniqueA.length - 1;
+            let dfB = uniqueB.length - 1;
+            let dfAB = dfA * dfB;
+            let dfError = n - (uniqueA.length * uniqueB.length);
+            let SS_error = SS_total - SS_A - SS_B - SS_AB;
+            let MS_A = SS_A / dfA;
+            let MS_B = SS_B / dfB;
+            let MS_AB = SS_AB / dfAB;
+            let MS_err = SS_error / dfError;
+            let F_A = MS_A / MS_err;
+            let F_B = MS_B / MS_err;
+            let F_AB = MS_AB / MS_err;
+            let pA = fCDF(F_A, dfA, dfError);
+            let pB = fCDF(F_B, dfB, dfError);
+            let pAB = fCDF(F_AB, dfAB, dfError);
+            
+            return {
+                anova: {
+                    source: ['Factor A', 'Factor B', 'A×B Interaction', 'Error'],
+                    df: [dfA, dfB, dfAB, dfError],
+                    SS: [SS_A, SS_B, SS_AB, SS_error],
+                    MS: [MS_A, MS_B, MS_AB, MS_err],
+                    F: [F_A, F_B, F_AB, null],
+                    p: [pA, pB, pAB, null]
+                },
+                grandMean, aLevels: uniqueA, bLevels: uniqueB, cellMap, aMeans, bMeans,
+                msError: MS_err, dfError: dfError, design, hasInteraction: pAB < 0.05
+            };
+        } else { // RCBD
+            let dfA = uniqueA.length - 1;
+            let dfB = uniqueB.length - 1;
+            let SS_A = 0, SS_B = 0;
+            for(let a of uniqueA) {
+                let n_a = records.filter(r => r.A === a).length;
+                SS_A += n_a * (aMeans.get(a) - grandMean) ** 2;
+            }
+            for(let b of uniqueB) {
+                let n_b = records.filter(r => r.B === b).length;
+                SS_B += n_b * (bMeans.get(b) - grandMean) ** 2;
+            }
+            let dfError = n - uniqueA.length - uniqueB.length + 1;
+            let SS_error = SS_total - SS_A - SS_B;
+            let MS_A = SS_A / dfA;
+            let MS_B = SS_B / dfB;
+            let MS_err = SS_error / dfError;
+            let F_A = MS_A / MS_err;
+            let F_B = MS_B / MS_err;
+            let pA = fCDF(F_A, dfA, dfError);
+            let pB = fCDF(F_B, dfB, dfError);
+            
+            return {
+                anova: {
+                    source: ['Treatment (A)', 'Block (B)', 'Error'],
+                    df: [dfA, dfB, dfError],
+                    SS: [SS_A, SS_B, SS_error],
+                    MS: [MS_A, MS_B, MS_err],
+                    F: [F_A, F_B, null],
+                    p: [pA, pB, null]
+                },
+                grandMean, aLevels: uniqueA, bLevels: uniqueB, cellMap, aMeans, bMeans,
+                msError: MS_err, dfError: dfError, design, hasInteraction: false
+            };
+        }
+    }
+
+    function renderAnovaTable(res) {
+        let an = res.anova;
+        let html = '<table>\n<thead>\n<tr>\n<th>Source</th>\n<th>DF</th>\n<th>Sum Sq</th>\n<th>Mean Sq</th>\n<th>F value</th>\n<th>Pr(>F)</th>\n</tr>\n</thead>\n<tbody>\n';
+        
+        for(let i = 0; i < an.source.length; i++) {
+            let pv = an.p[i] !== null ? an.p[i] : null;
+            let pstr = pv !== null ? pv.toExponential(4) : '-';
+            let star = (pv !== null && pv < 0.05) ? ' *' : (pv !== null && pv < 0.01) ? ' **' : '';
+            let fval = an.F[i] !== null ? fmt(an.F[i], 3) : '-';
+            let rowClass = (pv !== null && pv < 0.05 && an.source[i] !== 'Error') ? 'sig-row' : '';
+            
+            html += `<tr class="${rowClass}">
+                        <td><strong>${an.source[i]}</strong></td>
+                        <td>${fmt(an.df[i], 0)}</td>
+                        <td>${fmt(an.SS[i], 3)}</td>
+                        <td>${an.MS[i] !== null ? fmt(an.MS[i], 3) : '-'}</td>
+                        <td>${fval}</td>
+                        <td>${pstr}${star}</td>
+                     </tr>\n`;
+        }
+        html += '</tbody>\n</table>';
+        document.getElementById('anovaResult').innerHTML = html;
+    }
+
+    function renderMarginals(res) {
+        let html = `<div><strong>Grand Mean:</strong> ${fmt(res.grandMean, 4)}</div>`;
+        html += `<div style="margin-top: 10px;"><strong>Marginal Means - Factor A:</strong><br/>`;
+        for(let [k, v] of res.aMeans.entries()) {
+            html += `&nbsp;&nbsp;${k} = ${fmt(v, 3)}<br/>`;
+        }
+        html += `</div><div style="margin-top: 10px;"><strong>Marginal Means - Factor B:</strong><br/>`;
+        for(let [k, v] of res.bMeans.entries()) {
+            html += `&nbsp;&nbsp;${k} = ${fmt(v, 3)}<br/>`;
+        }
+        html += `</div>`;
+        document.getElementById('meansOutput').innerHTML = html;
+        
+        // Interpretation guide
+        let guide = '';
+        if(res.design === 'factorial') {
+            let pInt = res.anova.p[2];
+            if(pInt < 0.05) {
+                guide = `⚠️ <strong>Significant interaction detected (p = ${pInt.toExponential(3)})</strong><br/>
+                         → Main effects are NOT interpretable independently.<br/>
+                         → Focus on the <strong>conditional comparisons</strong> shown below the interaction plot.`;
+            } else {
+                let aSig = res.anova.p[0] < 0.05 ? '✓ Factor A has a significant effect' : '✗ Factor A is NOT significant';
+                let bSig = res.anova.p[1] < 0.05 ? '✓ Factor B has a significant effect' : '✗ Factor B is NOT significant';
+                guide = `✅ <strong>No significant interaction (p = ${pInt.toExponential(3)})</strong><br/>
+                         → Main effects can be interpreted directly:<br/>
+                         &nbsp;&nbsp;• ${aSig}<br/>
+                         &nbsp;&nbsp;• ${bSig}`;
+            }
+        } else {
+            guide = `🌾 <strong>RCBD Analysis</strong><br/>
+                     Treatment effect: ${res.anova.p[0] < 0.05 ? '✓ Significant' : '✗ Not significant'}<br/>
+                     Block effect: ${res.anova.p[1] < 0.05 ? '✓ Significant' : '✗ Not significant'}<br/>
+                     No interaction term (assumed additive).`;
+        }
+        document.getElementById('interpretGuide').innerHTML = guide;
+    }
+
+    function renderInteractionAndCI(res) {
+        const container = document.getElementById('interactionPlotContainer');
+        const condDiv = document.getElementById('condIntervalOutput');
+        
+        if(res.design !== 'factorial') {
+            container.innerHTML = '<i style="color: #64748b;">Interaction plot available only for factorial design.</i>';
+            condDiv.innerHTML = '';
+            if(interactionChart) interactionChart.destroy();
+            return;
+        }
+        
+        // Build interaction plot
+        let aLevels = res.aLevels;
+        let bLevels = res.bLevels;
+        let datasets = [];
+        
+        for(let b of bLevels) {
+            let means = aLevels.map(a => {
+                let cell = res.cellMap.get(`${a}|${b}`);
+                return cell ? cell.sum / cell.count : NaN;
+            });
+            datasets.push({
+                label: `B = ${b}`,
+                data: means,
+                borderWidth: 2,
+                fill: false,
+                tension: 0.1
+            });
+        }
+        
+        if(interactionChart) interactionChart.destroy();
+        let canvas = document.createElement('canvas');
+        container.innerHTML = '';
+        container.appendChild(canvas);
+        interactionChart = new Chart(canvas, {
+            type: 'line',
+            data: { labels: aLevels, datasets },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: { position: 'top' },
+                    title: { display: true, text: 'Interaction Plot: Factor A × Factor B' }
+                }
+            }
+        });
+        
+        // Conditional confidence intervals if interaction significant
+        let pInt = res.anova.p[2];
+        if(pInt < 0.05) {
+            let msE = res.msError;
+            let outHtml = `<div style="background: #e6f7e6; padding: 10px; border-radius: 12px; margin-bottom: 10px;">
+                           <strong>🔍 Conditional Comparisons (Simple Effects)</strong><br/>
+                           <small>Since interaction is significant (p = ${pInt.toExponential(3)}), comparing Factor A at each level of Factor B:</small>
+                           </div>`;
+            
+            for(let b of res.bLevels) {
+                outHtml += `<div style="margin-top: 12px; background: #faf9fe; padding: 10px; border-radius: 12px;">
+                            <strong>📍 At B = "${b}"</strong><br/>`;
+                
+                let pairs = [];
+                for(let a of res.aLevels) {
+                    let key = `${a}|${b}`;
+                    let cell = res.cellMap.get(key);
+                    if(cell) {
+                        pairs.push({a, mean: cell.sum / cell.count, n: cell.count});
+                    }
+                }
+                
+                for(let i = 0; i < pairs.length; i++) {
+                    for(let j = i + 1; j < pairs.length; j++) {
+                        let diff = pairs[i].mean - pairs[j].mean;
+                        let se = Math.sqrt(msE * (1/pairs[i].n + 1/pairs[j].n));
+                        let tcrit = 2.05; // approximate for 95% CI
+                        let margin = tcrit * se;
+                        let low = diff - margin;
+                        let high = diff + margin;
+                        let sig = (low > 0 || high < 0) ? '✓ Significant' : 'Not significant';
+                        outHtml += `&nbsp;&nbsp;${pairs[i].a} vs ${pairs[j].a}: difference = ${diff.toFixed(3)}<br/>
+                                   &nbsp;&nbsp;&nbsp;&nbsp;95% CI [${low.toFixed(3)}, ${high.toFixed(3)}] → ${sig}<br/>`;
+                    }
+                }
+                outHtml += `</div>`;
+            }
+            condDiv.innerHTML = outHtml;
+        } else {
+            condDiv.innerHTML = `<div style="background: #eef2ff; border-radius: 12px; padding: 10px;">
+                                 ✅ <strong>Interaction not significant (p = ${pInt.toExponential(4)})</strong><br/>
+                                 Main effects can be interpreted directly. No conditional intervals needed.
+                                 </div>`;
+        }
+    }
+
+    function updatePreview(records) {
+        let html = `<table style="width:100%; font-size:0.75rem;">
+                    <thead><tr><th>A</th><th>B</th><th>Response</th></tr></thead>
+                    <tbody>`;
+        records.slice(0, 12).forEach(r => {
+            html += `<tr><td>${escapeHtml(r.A)}</td><td>${escapeHtml(r.B)}</td><td>${fmt(r.response, 3)}</td></tr>`;
+        });
+        if(records.length > 12) html += `<tr><td colspan="3">... and ${records.length - 12} more rows</td></tr>`;
+        html += `</tbody></table>`;
+        document.getElementById('dataPreview').innerHTML = html;
+    }
+    
+    function escapeHtml(str) { 
+        return String(str).replace(/[&<>]/g, function(m) {
+            if(m === '&') return '&amp;';
+            if(m === '<') return '&lt;';
+            if(m === '>') return '&gt;';
+            return m;
+        });
+    }
+
+    async function runAnalysis() {
+        try {
+            let text = document.getElementById('dataInput').value;
+            if(!text.trim()) throw new Error("Please enter data or load an example.");
+            let records = parseCSV(text);
+            if(records.length === 0) throw new Error("No valid data records.");
+            updatePreview(records);
+            let res = computeANOVA(records, currentDesign);
+            renderAnovaTable(res);
+            renderMarginals(res);
+            renderInteractionAndCI(res);
+        } catch(err) {
+            document.getElementById('anovaResult').innerHTML = `<div style="color: #b91c1c; background: #fee2e2; padding: 12px; border-radius: 16px;">❌ Error: ${err.message}</div>`;
+        }
+    }
+
+    // ==================== EVENT LISTENERS ====================
+    document.getElementById('runAnalysis').addEventListener('click', runAnalysis);
+    
+    document.getElementById('btnFactorial').addEventListener('click', () => {
+        currentDesign = 'factorial';
+        document.getElementById('btnFactorial').classList.add('active');
+        document.getElementById('btnRCBD').classList.remove('active');
+        runAnalysis();
+    });
+    
+    document.getElementById('btnRCBD').addEventListener('click', () => {
+        currentDesign = 'rcbd';
+        document.getElementById('btnRCBD').classList.add('active');
+        document.getElementById('btnFactorial').classList.remove('active');
+        runAnalysis();
+    });
+    
+    document.getElementById('loadFactEx').addEventListener('click', () => {
+        document.getElementById('dataInput').value = `A,B,Response
+A1,B1,22
+A1,B1,24
+A1,B2,28
+A1,B2,30
+A2,B1,18
+A2,B1,20
+A2,B2,32
+A2,B2,34
+A3,B1,25
+A3,B1,27
+A3,B2,29
+A3,B2,31`;
+        currentDesign = 'factorial';
+        document.getElementById('btnFactorial').click();
+    });
+    
+    document.getElementById('loadRCBDEx').addEventListener('click', () => {
+        document.getElementById('dataInput').value = `A,B,Response
+T1,Block1,12.4
+T1,Block2,13.1
+T1,Block3,11.9
+T2,Block1,15.2
+T2,Block2,14.8
+T2,Block3,15.5
+T3,Block1,9.7
+T3,Block2,10.2
+T3,Block3,9.4`;
+        currentDesign = 'rcbd';
+        document.getElementById('btnRCBD').click();
+    });
+    
+    document.getElementById('loadInteractEx').addEventListener('click', () => {
+        document.getElementById('dataInput').value = `A,B,Response
+Low,Fast,10
+Low,Fast,12
+Low,Slow,25
+Low,Slow,27
+High,Fast,28
+High,Fast,30
+High,Slow,15
+High,Slow,17`;
+        currentDesign = 'factorial';
+        document.getElementById('btnFactorial').click();
+    });
+    
+    document.getElementById('clearBtn').addEventListener('click', () => {
+        document.getElementById('dataInput').value = '';
+        document.getElementById('dataPreview').innerHTML = '—';
+        document.getElementById('anovaResult').innerHTML = 'Ready — click Run';
+        document.getElementById('meansOutput').innerHTML = '';
+        document.getElementById('interpretGuide').innerHTML = '';
+        document.getElementById('condIntervalOutput').innerHTML = '';
+        if(interactionChart) { interactionChart.destroy(); interactionChart = null; }
+        document.getElementById('interactionPlotContainer').innerHTML = '';
+    });
+    
+    document.getElementById('csvFile').addEventListener('change', (e) => {
+        let file = e.target.files[0];
+        if(!file) return;
+        let reader = new FileReader();
+        reader.onload = (ev) => {
+            document.getElementById('dataInput').value = ev.target.result;
+            runAnalysis();
+        };
+        reader.readAsText(file);
+    });
+    
+    document.querySelector('.upload-area label')?.addEventListener('click', () => {
+        document.getElementById('csvFile').click();
+    });
+    
+    // Initial load
+    setTimeout(() => { document.getElementById('loadFactEx').click(); }, 100);
+</script>
+</body>
+</html>
