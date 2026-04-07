@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Two-Way ANOVA: Professional Tool with Concept Popups</title>
+    <title>Two-Way ANOVA: RCBD vs Factorial Design | Interactive Learning Tool</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <style>
         * {
@@ -207,7 +207,7 @@
         }
         .popup-content {
             background: white;
-            max-width: 500px;
+            max-width: 600px;
             width: 90%;
             border-radius: 2rem;
             padding: 1.8rem;
@@ -217,6 +217,9 @@
         .popup-content h3 {
             margin-top: 0;
             color: #0f172a;
+        }
+        .popup-content p {
+            line-height: 1.5;
         }
         .close-popup {
             background: #3b82f6;
@@ -238,6 +241,14 @@
             font-size: 0.85rem;
             border-left: 4px solid #3b82f6;
         }
+        .design-explanation {
+            background: #fef3c7;
+            padding: 10px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            font-size: 0.8rem;
+            border-left: 4px solid #f59e0b;
+        }
         @media (max-width: 700px) {
             .two-col { padding: 16px; }
             .toolbar { flex-direction: column; align-items: stretch; }
@@ -247,7 +258,7 @@
 <body>
 <div class="container">
     <div class="header">
-        <h1>📊 Two‑Way ANOVA Studio <span style="font-size: 0.9rem;">RCBD + Factorial Design</span></h1>
+        <h1>📊 Two‑Way ANOVA Studio <span style="font-size: 0.9rem;">RCBD vs Factorial Design</span></h1>
         <div class="sub">🔬 Understand main effects, interaction, block designs & conditional confidence intervals — click <span style="background:#334155; border-radius:20px; padding:2px 10px;">ⓘ</span> for explanations</div>
     </div>
     <div class="toolbar">
@@ -313,7 +324,7 @@
         </div>
     </div>
     <div class="footer-note">
-        💡 When interaction is significant (p<0.05), main effects cannot be interpreted directly → see "Conditional CIs" for simple effects.
+        💡 <strong>Key insight:</strong> RCBD cannot estimate interaction because each treatment-block cell has only ONE observation (no replication within cell). Factorial design requires replication to estimate interaction.
     </div>
 </div>
 
@@ -326,7 +337,7 @@
 </div>
 
 <script>
-    // ==================== CONCEPT DICTIONARY ====================
+    // ==================== COMPREHENSIVE CONCEPT DICTIONARY ====================
     const conceptDict = {
         dataformat: {
             title: "📄 Data Format",
@@ -334,7 +345,7 @@
         },
         anovatable: {
             title: "📊 ANOVA Table Explained",
-            text: "Shows Sum of Squares (SS), degrees of freedom (DF), Mean Square (MS), F-ratio, and p-value. For factorial: rows A, B, A:B interaction. Small p-value (<0.05) indicates significant effect. For RCBD: no interaction term."
+            text: "Shows Sum of Squares (SS), degrees of freedom (DF), Mean Square (MS), F-ratio, and p-value. For factorial: rows A, B, A:B interaction. Small p-value (<0.05) indicates significant effect."
         },
         interaction: {
             title: "🤝 Interaction Effect",
@@ -342,7 +353,7 @@
         },
         condCI: {
             title: "🔍 Conditional Confidence Intervals",
-            text: "When interaction is significant, we compute 'simple effects': compare levels of A at each fixed B. The intervals shown are approximate Tukey-style comparisons. If CI doesn't include zero, that simple contrast is significant."
+            text: "When interaction is significant, we compute 'simple effects': compare levels of A at each fixed B. The intervals shown are approximate comparisons. If CI doesn't include zero, that simple contrast is significant."
         },
         marginal: {
             title: "📌 Marginal Means",
@@ -351,6 +362,18 @@
         interpret: {
             title: "📖 How to interpret?",
             text: "✅ No interaction: interpret main effects (p-values for A and B). ⚠️ Interaction present: focus on conditional comparisons below the plot. Do NOT claim 'A has an effect overall' if interaction exists."
+        },
+        factorial_design: {
+            title: "🔬 What is a Factorial Design?",
+            text: "A factorial design studies the effects of two or more factors simultaneously, with observations at all combinations of factor levels. Key features:\n\n• Requires REPLICATION (multiple observations per treatment combination)\n• Can estimate INTERACTION between factors\n• Answers: 'Does the effect of A depend on B?'\n• Example: Testing drug dosage (low/high) and therapy type (A/B) with 5 patients per combination."
+        },
+        rcbd_intro: {
+            title: "🌾 What is RCBD? (Randomized Complete Block Design)",
+            text: "RCBD is an experimental design used to control for variability among experimental units. 'Blocks' are groups of units that are similar (e.g., fields with same soil type, different days, batches). Within each block, all treatments are applied randomly. The goal: reduce error variance by accounting for block differences, making treatment comparisons more precise."
+        },
+        rcbd_no_interaction: {
+            title: "❌ Why RCBD CANNOT Estimate Interaction",
+            text: "In a standard RCBD, each treatment appears exactly ONCE per block (one observation per treatment-block cell). There are NO REPLICATES within each cell. Without replication, the interaction variance is completely confounded with the error variance. We cannot separate them mathematically.\n\n📐 Degrees of freedom explanation:\n• With t treatments and b blocks → n = t × b observations\n• Interaction would require (t-1)(b-1) df, but error already uses those df\n• In RCBD, error df = (t-1)(b-1) → exactly the same as interaction would need\n• Therefore, interaction and error are inseparable!\n\n📌 Key assumption: RCBD assumes ADDITIVITY (no interaction between treatment and block). The model is: Response = Overall Mean + Treatment Effect + Block Effect + Error"
         }
     };
 
@@ -358,6 +381,7 @@
     const popupOverlay = document.getElementById('conceptPopup');
     const popupTitle = document.getElementById('popupTitle');
     const popupText = document.getElementById('popupText');
+    
     function showConcept(conceptId) {
         const info = conceptDict[conceptId];
         if(info) {
@@ -369,6 +393,8 @@
         }
         popupOverlay.classList.add('active');
     }
+    
+    // Attach popup to all help icons
     document.querySelectorAll('.help-icon').forEach(icon => {
         icon.addEventListener('click', (e) => {
             e.stopPropagation();
@@ -376,6 +402,7 @@
             if(concept) showConcept(concept);
         });
     });
+    
     document.getElementById('closePopupBtn').addEventListener('click', () => {
         popupOverlay.classList.remove('active');
     });
@@ -488,6 +515,15 @@
             c.count++;
         }
         
+        // Check if RCBD has replication (warning)
+        if(design === "rcbd") {
+            let hasReplication = false;
+            for(let cell of cellMap.values()) {
+                if(cell.count > 1) { hasReplication = true; break; }
+            }
+            // Note: RCBD shouldn't have replication per cell, but if it does, we still run additive model
+        }
+        
         // Marginal means
         let aMeans = new Map(), bMeans = new Map();
         for(let a of uniqueA) {
@@ -548,7 +584,7 @@
                 grandMean, aLevels: uniqueA, bLevels: uniqueB, cellMap, aMeans, bMeans,
                 msError: MS_err, dfError: dfError, design, hasInteraction: pAB < 0.05
             };
-        } else { // RCBD
+        } else { // RCBD - additive model only
             let dfA = uniqueA.length - 1;
             let dfB = uniqueB.length - 1;
             let SS_A = 0, SS_B = 0;
@@ -603,7 +639,7 @@
                         <td>${an.MS[i] !== null ? fmt(an.MS[i], 3) : '-'}</td>
                         <td>${fval}</td>
                         <td>${pstr}${star}</td>
-                     </tr>\n`;
+                      </tr>\n`;
         }
         html += '</tbody>\n</table>';
         document.getElementById('anovaResult').innerHTML = html;
@@ -639,10 +675,11 @@
                          &nbsp;&nbsp;• ${bSig}`;
             }
         } else {
-            guide = `🌾 <strong>RCBD Analysis</strong><br/>
-                     Treatment effect: ${res.anova.p[0] < 0.05 ? '✓ Significant' : '✗ Not significant'}<br/>
-                     Block effect: ${res.anova.p[1] < 0.05 ? '✓ Significant' : '✗ Not significant'}<br/>
-                     No interaction term (assumed additive).`;
+            guide = `🌾 <strong>RCBD Analysis (Randomized Complete Block Design)</strong><br/>
+                     • <strong>Treatment effect:</strong> ${res.anova.p[0] < 0.05 ? '✓ Significant' : '✗ Not significant'}<br/>
+                     • <strong>Block effect:</strong> ${res.anova.p[1] < 0.05 ? '✓ Significant (blocks explain variation)' : '✗ Not significant'}<br/>
+                     • <strong>No interaction term:</strong> RCBD assumes additivity (treatment effect is consistent across blocks).<br/>
+                     • <strong>Why?</strong> Each treatment-block cell has only ONE observation → interaction cannot be separated from error.`;
         }
         document.getElementById('interpretGuide').innerHTML = guide;
     }
@@ -652,13 +689,32 @@
         const condDiv = document.getElementById('condIntervalOutput');
         
         if(res.design !== 'factorial') {
-            container.innerHTML = '<i style="color: #64748b;">Interaction plot available only for factorial design.</i>';
+            container.innerHTML = `<div style="padding: 15px; background: #fef3c7; border-radius: 12px; border-left: 4px solid #f59e0b;">
+                <strong>🌾 RCBD (Randomized Complete Block Design)</strong><br/><br/>
+                <strong>Why can't RCBD estimate interaction?</strong><br/>
+                • Each treatment appears exactly ONCE per block<br/>
+                • No replication within treatment-block cells<br/>
+                • Degrees of freedom for error = (t-1)(b-1), which is exactly what interaction would need<br/>
+                • Therefore, interaction and error are mathematically confounded<br/><br/>
+                <strong>📌 Assumption:</strong> RCBD assumes ADDITIVITY (no interaction).<br/>
+                Model: Response = μ + Treatment_i + Block_j + ε_ij<br/><br/>
+                <div class="help-icon" style="display: inline-block; margin-top: 8px;" data-concept="rcbd_no_interaction">❓ Learn more</div>
+                </div>`;
+            // attach popup to new help icon
+            const newHelp = container.querySelector('.help-icon');
+            if(newHelp && !newHelp.listenerAttached) {
+                newHelp.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showConcept('rcbd_no_interaction');
+                });
+                newHelp.listenerAttached = true;
+            }
             condDiv.innerHTML = '';
             if(interactionChart) interactionChart.destroy();
             return;
         }
         
-        // Build interaction plot
+        // Build interaction plot for factorial
         let aLevels = res.aLevels;
         let bLevels = res.bLevels;
         let datasets = [];
@@ -694,7 +750,6 @@
             }
         });
         
-        // Conditional confidence intervals if interaction significant
         let pInt = res.anova.p[2];
         if(pInt < 0.05) {
             let msE = res.msError;
@@ -702,25 +757,20 @@
                            <strong>🔍 Conditional Comparisons (Simple Effects)</strong><br/>
                            <small>Since interaction is significant (p = ${pInt.toExponential(3)}), comparing Factor A at each level of Factor B:</small>
                            </div>`;
-            
             for(let b of res.bLevels) {
                 outHtml += `<div style="margin-top: 12px; background: #faf9fe; padding: 10px; border-radius: 12px;">
                             <strong>📍 At B = "${b}"</strong><br/>`;
-                
                 let pairs = [];
                 for(let a of res.aLevels) {
                     let key = `${a}|${b}`;
                     let cell = res.cellMap.get(key);
-                    if(cell) {
-                        pairs.push({a, mean: cell.sum / cell.count, n: cell.count});
-                    }
+                    if(cell) pairs.push({a, mean: cell.sum / cell.count, n: cell.count});
                 }
-                
                 for(let i = 0; i < pairs.length; i++) {
                     for(let j = i + 1; j < pairs.length; j++) {
                         let diff = pairs[i].mean - pairs[j].mean;
                         let se = Math.sqrt(msE * (1/pairs[i].n + 1/pairs[j].n));
-                        let tcrit = 2.05; // approximate for 95% CI
+                        let tcrit = 2.05;
                         let margin = tcrit * se;
                         let low = diff - margin;
                         let high = diff + margin;
@@ -784,6 +834,7 @@
         currentDesign = 'factorial';
         document.getElementById('btnFactorial').classList.add('active');
         document.getElementById('btnRCBD').classList.remove('active');
+        showConcept('factorial_design');
         runAnalysis();
     });
     
@@ -791,6 +842,7 @@
         currentDesign = 'rcbd';
         document.getElementById('btnRCBD').classList.add('active');
         document.getElementById('btnFactorial').classList.remove('active');
+        showConcept('rcbd_intro');
         runAnalysis();
     });
     
